@@ -1019,7 +1019,7 @@ function rdAI(dt, dh, st) {
   // 开车：没有自动驾驶就得坐在驾驶座上
   if (mustDrive) {
     if (me.loc !== 'drive') { me.loc = 'drive'; me.act = null; }
-    me.ix = -0.8;
+    me.ix = rdDriveIx(); // 坐在驾驶座上
     // 路上随手吃喝
     if (me.food < 35 && G.res.food >= 1) { G.res.food--; me.food = Math.min(100, me.food + 22); rdThink('eat'); }
     if (me.water < 35 && G.res.water >= 1) { G.res.water--; me.water = Math.min(100, me.water + 28); rdThink('drink'); }
@@ -1029,7 +1029,7 @@ function rdAI(dt, dh, st) {
     me.bubble = me.energy < 25 ? 'tired' : me.food < 30 ? 'hungry' : me.mood < 25 ? 'sad' : null;
     return;
   }
-  if (me.loc === 'drive') { me.loc = 'in'; me.act = null; }
+  if (me.loc === 'drive') { me.loc = 'in'; me.act = null; me.ix = rdDriveIx(); me.walking = false; } // 停车：从驾驶座站起来，接下来走回车厢
   // 正在做的事
   const a = me.act;
   if (a) {
@@ -1048,10 +1048,12 @@ function rdAI(dt, dh, st) {
   }
   me.act = rdChooseAct(st);
 }
+// 驾驶座在车内的位置（格）：货车的驾驶室在车厢右边（负数）；电单车 / 三轮车骑在车厢最前面
+function rdDriveIx() { return rdVeh().tent ? 20 / RD_CELL : -11 / RD_CELL; }
 function rdThink(b) { const me = rdR().me; me.bubble = b; me.bubbleT = 2.5; }
 function rdChooseAct(st) {
   const R = rdR(), me = R.me, night = rdIsNight();
-  const go = (type, it, hours, extra) => Object.assign({ type, it, t: hours, tx: it ? rdItemAt(it) : me.ix }, extra || {});
+  const go = (type, it, hours, extra) => Object.assign({ type, it, t: hours, tx: it ? rdItemAt(it) : Math.max(0.5, me.ix) }, extra || {}); // 原地做的事：人在驾驶室的话先走回车厢
   // 接着上一件事（比如接好咖啡后端去坐着喝）
   if (me.queue) { const q = me.queue; me.queue = null; return q; }
   // 急救

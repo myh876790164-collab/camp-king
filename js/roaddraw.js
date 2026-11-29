@@ -467,6 +467,11 @@ function rdInteriorLayout() {
   return { rooms: out, total: w + 8, cab, gap };
 }
 // 车内第 c 格（从驾驶室往左数）的画布 x
+// 车内位置 ix（格，可以是小数；负数 = 在驾驶室里）→ 画布 x
+function rdIxToX(lay, ox, ix) {
+  if (ix < 0) return ox - lay.cab - ix * RD_CELL; // 驾驶室：从车厢右边缘往右数
+  return rdCellX(lay, ox, Math.floor(ix), 'floor') - (ix % 1) * RD_CELL;
+}
 function rdCellX(lay, ox, c, layer) {
   let x = ox - lay.cab;
   for (let i = 0; i < lay.rooms.length; i++) {
@@ -671,12 +676,12 @@ function rdDrawMeInside(g, lay, ox, floorY, ceil) {
   if (me.loc === 'out' || me.loc === 'site') return; // 车里空着：人在外面
   const HEAD = 36; // 站着时头顶离地多高（世界像素）
   if (me.loc === 'drive') {
-    const x = rdVeh().tent ? ox - 20 : ox - lay.cab + 11;
+    const x = rdIxToX(lay, ox, rdDriveIx()); // 驾驶座（停车后人物从这里站起来走回车厢）
     rdhPersonIn(g, x, floorY, { pose: 'drive', face: 1, seat: 13 }); // 坐在驾驶座坐垫上（坐垫离地 13）
     if (me.bubble) rdDrawBubble(g, x + 2, floorY - 13 - 25, me.bubble);
     return;
   }
-  let px = rdCellX(lay, ox, Math.floor(me.ix), 'floor') - (me.ix % 1) * RD_CELL;
+  let px = rdIxToX(lay, ox, me.ix);
   const a = me.act;
   let pose = me.walking ? 'walk' : 'stand', hold = null, y = floorY, seat = 0, stool = false;
   if (a && !me.walking) {
